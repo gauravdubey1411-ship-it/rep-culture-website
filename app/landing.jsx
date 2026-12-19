@@ -14,10 +14,11 @@ function EnergyField({mobile=false,variant='flow',className=''}) {
   useEffect(()=>{
     const el=canvas.current;
     if(!el)return;
+    const compact=mobile||window.innerWidth<760;
     const gl=el.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
     if(!gl)return;
     const vertex='attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}';
-    const fragment= \`precision mediump float;
+    const fragment= `precision mediump float;
       uniform vec2 res; uniform float time,scroll,phone,mode; uniform vec2 pointer;
       float halo(float d,float w){return exp(-pow(abs(d)/max(w,.001),1.65));}
       void main(){
@@ -45,7 +46,7 @@ function EnergyField({mobile=false,variant='flow',className=''}) {
         c*=taper*(1.-phone*.17);
         float a=clamp(max(c.r,max(c.g,c.b))*1.5,0.,.86);
         gl_FragColor=vec4(c/max(a,.001),a);
-      }\`;
+      }`;
     const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null}return s};
     const v=compile(gl.VERTEX_SHADER,vertex),f=compile(gl.FRAGMENT_SHADER,fragment);
     if(!v||!f){if(v)gl.deleteShader(v);if(f)gl.deleteShader(f);return;}
@@ -59,9 +60,9 @@ function EnergyField({mobile=false,variant='flow',className=''}) {
     const root=document.documentElement,reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     let raf=0,last=0,elapsed=0,prev=0,scroll=window.scrollY/Math.max(1,window.innerHeight),target=scroll,px=.5,py=.5,tx=.5,ty=.5,disposed=false,lost=false;
     const still=()=>reduced.matches||['off','reduced'].includes(root.dataset.prismMotion)||root.dataset.prismPerformance==='lite';
-    const resize=()=>{if(disposed||lost)return;const rect=el.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,mobile ? .85 : 1.15,Math.sqrt((mobile?270000:850000)/Math.max(1,rect.width*rect.height)));el.width=Math.max(1,Math.round(rect.width*ratio));el.height=Math.max(1,Math.round(rect.height*ratio));gl.viewport(0,0,el.width,el.height);};
-    const draw=()=>{gl.uniform2f(u.res,el.width,el.height);gl.uniform1f(u.time,elapsed);gl.uniform1f(u.scroll,scroll);gl.uniform1f(u.phone,mobile?1:0);gl.uniform1f(u.mode,variant==='intro'?1:0);gl.uniform2f(u.pointer,px,py);gl.drawArrays(gl.TRIANGLES,0,3)};
-    const tick=(now)=>{raf=0;if(disposed||lost||document.hidden)return;const dt=prev?Math.min(.08,(now-prev)/1000):0;prev=now;if(!still()&&now-last>=(mobile?32:16)){last=now;elapsed+=dt*(mobile?2:1);scroll+=(target-scroll)*.09;px+=(tx-px)*.05;py+=(ty-py)*.05;draw();}if(!still())raf=requestAnimationFrame(tick)};
+    const resize=()=>{if(disposed||lost)return;const rect=el.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,compact ? .85 : 1.15,Math.sqrt((compact?270000:850000)/Math.max(1,rect.width*rect.height)));el.width=Math.max(1,Math.round(rect.width*ratio));el.height=Math.max(1,Math.round(rect.height*ratio));gl.viewport(0,0,el.width,el.height);};
+    const draw=()=>{gl.uniform2f(u.res,el.width,el.height);gl.uniform1f(u.time,elapsed);gl.uniform1f(u.scroll,scroll);gl.uniform1f(u.phone,compact?1:0);gl.uniform1f(u.mode,variant==='intro'?1:0);gl.uniform2f(u.pointer,px,py);gl.drawArrays(gl.TRIANGLES,0,3)};
+    const tick=(now)=>{raf=0;if(disposed||lost||document.hidden)return;const dt=prev?Math.min(.08,(now-prev)/1000):0;prev=now;if(!still()&&now-last>=(compact?32:16)){last=now;elapsed+=dt*(compact?2:1);scroll+=(target-scroll)*.09;px+=(tx-px)*.05;py+=(ty-py)*.05;draw();}if(!still())raf=requestAnimationFrame(tick)};
     const restart=()=>{if(disposed||lost)return;cancelAnimationFrame(raf);raf=0;prev=0;if(document.hidden)return;resize();draw();if(!still())raf=requestAnimationFrame(tick)};
     const onScroll=()=>{target=window.scrollY/Math.max(1,window.innerHeight)};
     const onMove=e=>{if(e.pointerType==='touch')return;tx=e.clientX/Math.max(1,window.innerWidth);ty=e.clientY/Math.max(1,window.innerHeight)};
