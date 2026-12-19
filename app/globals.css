@@ -36,3 +36,10 @@ main{position:relative;isolation:isolate;overflow:hidden;padding-top:76px}.strea
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.intro{display:none}.stream-glow{filter:none;opacity:.15}}
 
 .planner>p{font-size:13px}.planner-number{display:flex;align-items:baseline;gap:12px;margin:28px 0 14px}.planner-number strong{font-size:60px;line-height:1;color:var(--lime);letter-spacing:-.07em;font-variant-numeric:tabular-nums}.planner-number span{font:10px var(--mono);color:var(--muted)}.planner input[type=range]{width:100%;accent-color:var(--lime);height:28px;cursor:ew-resize}.planner .row.mono{color:var(--muted);margin-top:5px}.planner-result{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:23px;padding:17px 0;border-top:1px solid var(--line);font-size:13px}.planner-result span{color:var(--muted)}.planner-result strong{text-align:right;color:var(--lime)}
+
+/* Energy is a continuous page layer, not a card decoration. */
+main .panel{background:linear-gradient(135deg,#131710c9,#080a09dc 70%)}
+main .download-card{background:linear-gradient(150deg,#0b100bd4,#080908d9);border-color:#c6ff2e33}
+main .statement,main .features,main .pair,main .fold,main #download{position:relative}
+.intro-ring{background:#050506e0;box-shadow:0 0 80px #b7ff2a33}
+@media(max-width:760px){main .panel{background:linear-gradient(135deg,#131710d9,#080a09eb 70%)}}
