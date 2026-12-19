@@ -3,6 +3,9 @@ import React,{useEffect,useState} from 'react';
 // Public client configuration; deployment variables take precedence.
 const URL_VALUE=process.env.NEXT_PUBLIC_CONTROL_SUPABASE_URL||'https://nzwmktvdvvrtznrxjsvy.supabase.co';
 const PUBLIC_KEY=process.env.NEXT_PUBLIC_CONTROL_SUPABASE_ANON_KEY||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56d21rdHZkdnZydHpucnhqc3Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MDY5MDgsImV4cCI6MjExMzI4MjkwOH0.45irm2w3haGkflJQl1fRCoTEMRe8SeMVTwg7ve7bmFA';
+// Operational check-ins: one per JavaScript session, no device or user identifiers.
+let checkinSent=false;
+function reportCheckin(product){if(checkinSent||!PUBLIC_KEY?.startsWith('eyJ'))return;checkinSent=true;void fetch(new URL('/functions/v1/product-checkin',URL_VALUE),{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify({product}),keepalive:true}).catch(()=>{});}
 export async function readProduct(product,signal){
  if(!URL_VALUE||!PUBLIC_KEY)return null;
  const u=new URL('/rest/v1/product_config',URL_VALUE);
@@ -11,7 +14,7 @@ export async function readProduct(product,signal){
  u.searchParams.set('select','announcement,announcement_enabled,release_url,release_version,updated_at');
  const r=await fetch(u,{headers:{apikey:PUBLIC_KEY},cache:'no-store',signal});
  if(!r.ok)throw Error('Configuration unavailable');
- const rows=await r.json();return Array.isArray(rows)?rows[0]||null:null;
+ const rows=await r.json();const result=Array.isArray(rows)?rows[0]||null:null;if(result&&!signal?.aborted)reportCheckin(product);return result;
 }
 export function useProduct(product){
  const [config,setConfig]=useState(null);
