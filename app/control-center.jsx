@@ -1,7 +1,8 @@
 'use client';
 import React,{useEffect,useState} from 'react';
-const URL_VALUE=process.env.NEXT_PUBLIC_CONTROL_SUPABASE_URL;
-const PUBLIC_KEY=process.env.NEXT_PUBLIC_CONTROL_SUPABASE_ANON_KEY;
+// Public client configuration; deployment variables take precedence.
+const URL_VALUE=process.env.NEXT_PUBLIC_CONTROL_SUPABASE_URL||'https://nzwmktvdvvrtznrxjsvy.supabase.co';
+const PUBLIC_KEY=process.env.NEXT_PUBLIC_CONTROL_SUPABASE_ANON_KEY||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56d21rdHZkdnZydHpucnhqc3Z5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MDY5MDgsImV4cCI6MjExMzI4MjkwOH0.45irm2w3haGkflJQl1fRCoTEMRe8SeMVTwg7ve7bmFA';
 export async function readProduct(product,signal){
  if(!URL_VALUE||!PUBLIC_KEY)return null;
  const u=new URL('/rest/v1/product_config',URL_VALUE);
