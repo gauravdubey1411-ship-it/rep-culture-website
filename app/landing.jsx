@@ -6,8 +6,77 @@ const REPO='gauravdubey1411-ship-it/rep-culture-fitness-fixed';
 const INSTA=process.env.NEXT_PUBLIC_DEVELOPER_INSTAGRAM||'https://www.instagram.com/aryann_.__x/';
 function Mark(){return <svg viewBox="0 0 64 64" aria-hidden="true" className="mark"><path fill="currentColor" d="M15 9H49Q59 9 55 19L50 29Q47 36 35 36L48 53H32L19 37L7 53H0L22 25H40Q43 25 45 20L46 19H9Z"/></svg>}
 function Reveal({children,className=''}){const reduced=useReducedMotion();return <motion.div className={className} initial={reduced?false:{opacity:0,y:28,filter:'blur(9px)'}} whileInView={{opacity:1,y:0,filter:'blur(0px)'}} viewport={{once:true,amount:.12}} transition={{duration:.7,ease:[.22,1,.36,1]}}>{children}</motion.div>}
-function Stream(){const {scrollYProgress}=useScroll();const reduced=useReducedMotion();return <svg className="stream" viewBox="0 0 1000 2400" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lime" x1="0" y1="0" x2=".4" y2="1"><stop stopColor="#c6ff2e" stopOpacity=".12"/><stop offset=".34" stopColor="#c6ff2e" stopOpacity=".75"/><stop offset=".7" stopColor="#a8e61d" stopOpacity=".22"/><stop offset="1" stopColor="#c6ff2e" stopOpacity=".6"/></linearGradient></defs><g fill="none" stroke="url(#lime)"><path className="stream-glow" d="M820 -50 C1150 240 180 210 390 560 S1110 880 710 1140 S-120 1410 280 1700 S1080 2000 530 2450" strokeWidth="28"/>{Array.from({length:8},(_,i)=><path key={i} opacity={.15+i*.055} d={'M'+(820+i*5)+' -50 C1150 240 '+(180+i*4)+' 210 '+(390+i*5)+' 560 S1110 880 '+(710+i*5)+' 1140 S-120 1410 '+(280+i*5)+' 1700 S1080 2000 '+(530+i*5)+' 2450'} strokeWidth={i===3?2:1}/>)}<motion.path d="M835 -50 C1150 240 192 210 405 560 S1110 880 725 1140 S-120 1410 295 1700 S1080 2000 545 2450" strokeWidth="2" style={{pathLength:reduced?1:scrollYProgress}}/></g></svg>}
-function Intro(){const [show,S]=useState(true);const reduced=useReducedMotion();useEffect(()=>{if(reduced){S(false);return}const t=setTimeout(()=>S(false),1050);return()=>clearTimeout(t)},[reduced]);return <AnimatePresence>{show&&<motion.div className="intro" exit={{opacity:0}} transition={{duration:.45}}><motion.div className="intro-ring" initial={{scale:.6,opacity:0}} animate={{scale:1,opacity:1}} exit={{scale:.22,x:'-42vw',y:'-42vh',opacity:0}} transition={{duration:.45}}><Mark/></motion.div><span>REP CULTURE / INITIALIZING</span><button onClick={()=>S(false)}>Skip intro</button></motion.div>}</AnimatePresence>}
+
+/* Real-time luminous ribbon field. No remote assets, no interaction interception. */
+function EnergyField({mobile=false,variant='flow',className=''}) {
+  const canvas=useRef(null);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{
+    const el=canvas.current;
+    if(!el)return;
+    const gl=el.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
+    if(!gl)return;
+    const vertex='attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}';
+    const fragment= \`precision mediump float;
+      uniform vec2 res; uniform float time,scroll,phone,mode; uniform vec2 pointer;
+      float halo(float d,float w){return exp(-pow(abs(d)/max(w,.001),1.65));}
+      void main(){
+        vec2 uv=gl_FragCoord.xy/res; uv.y=1.-uv.y;
+        float y=uv.y, x=uv.x, t=time*.35;
+        float phase=y*5.1+scroll*.68;
+        float spine=.63+.28*sin(phase+t*.35)+.075*sin(y*11.3-scroll*.37+t*.52);
+        spine+=.075*(pointer.x-.5)*exp(-abs(y-pointer.y)*3.);
+        float width=.083+.034*sin(y*6.2+scroll*.24+t*.65);
+        float taper=.67+.33*sin(y*3.14159);
+        if(mode>.5){spine=.5+.39*sin(y*4.7+t*.7)*(abs(y-.5)*1.7);width*=.8;}
+        float light=0.,green=0.,needle=0.;
+        for(int i=0;i<12;i++){
+          float k=float(i), f=(k-5.5)/5.5;
+          float path=spine+width*f*(.75+.25*sin(y*7.+k*.31+t*.7))+.012*sin(y*18.+k*.7-t*.95);
+          float d=x-path;
+          float pulse=.28+.72*pow(.5+.5*sin(y*16.-t*2.8+k*.62+scroll*.45),3.);
+          float breath=.67+.33*sin(y*9.+k*.7-t);
+          light+=halo(d,.014+.008*abs(f))*pulse*.042;
+          green+=halo(d,.0045+.002*abs(f))*breath*.08;
+          needle+=halo(d,.0019)*pulse*.095;
+        }
+        float mist=halo(x-spine,width*1.55)*(.11+.045*sin(y*19.-t*2.));
+        vec3 c=vec3(.13,.39,.025)*mist+vec3(.22,.65,.035)*light+vec3(.42,.9,.07)*green+vec3(.83,1.,.36)*needle;
+        c*=taper*(1.-phone*.17);
+        float a=clamp(max(c.r,max(c.g,c.b))*1.5,0.,.86);
+        gl_FragColor=vec4(c/max(a,.001),a);
+      }\`;
+    const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null}return s};
+    const v=compile(gl.VERTEX_SHADER,vertex),f=compile(gl.FRAGMENT_SHADER,fragment);
+    if(!v||!f){if(v)gl.deleteShader(v);if(f)gl.deleteShader(f);return;}
+    const program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);
+    gl.deleteShader(v);gl.deleteShader(f);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return;}
+    gl.useProgram(program);
+    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const pos=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+    const u={};for(const key of ['res','time','scroll','phone','mode','pointer'])u[key]=gl.getUniformLocation(program,key);
+    const root=document.documentElement,reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let raf=0,last=0,elapsed=0,prev=0,scroll=window.scrollY/Math.max(1,window.innerHeight),target=scroll,px=.5,py=.5,tx=.5,ty=.5,disposed=false,lost=false;
+    const still=()=>reduced.matches||['off','reduced'].includes(root.dataset.prismMotion)||root.dataset.prismPerformance==='lite';
+    const resize=()=>{if(disposed||lost)return;const rect=el.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,mobile ? .85 : 1.15,Math.sqrt((mobile?270000:850000)/Math.max(1,rect.width*rect.height)));el.width=Math.max(1,Math.round(rect.width*ratio));el.height=Math.max(1,Math.round(rect.height*ratio));gl.viewport(0,0,el.width,el.height);};
+    const draw=()=>{gl.uniform2f(u.res,el.width,el.height);gl.uniform1f(u.time,elapsed);gl.uniform1f(u.scroll,scroll);gl.uniform1f(u.phone,mobile?1:0);gl.uniform1f(u.mode,variant==='intro'?1:0);gl.uniform2f(u.pointer,px,py);gl.drawArrays(gl.TRIANGLES,0,3)};
+    const tick=(now)=>{raf=0;if(disposed||lost||document.hidden)return;const dt=prev?Math.min(.08,(now-prev)/1000):0;prev=now;if(!still()&&now-last>=(mobile?32:16)){last=now;elapsed+=dt*(mobile?2:1);scroll+=(target-scroll)*.09;px+=(tx-px)*.05;py+=(ty-py)*.05;draw();}if(!still())raf=requestAnimationFrame(tick)};
+    const restart=()=>{if(disposed||lost)return;cancelAnimationFrame(raf);raf=0;prev=0;if(document.hidden)return;resize();draw();if(!still())raf=requestAnimationFrame(tick)};
+    const onScroll=()=>{target=window.scrollY/Math.max(1,window.innerHeight)};
+    const onMove=e=>{if(e.pointerType==='touch')return;tx=e.clientX/Math.max(1,window.innerWidth);ty=e.clientY/Math.max(1,window.innerHeight)};
+    const onLost=e=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);setReady(false)};
+    window.addEventListener('resize',restart);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('pointermove',onMove,{passive:true});document.addEventListener('visibilitychange',restart);reduced.addEventListener?.('change',restart);
+    el.addEventListener('webglcontextlost',onLost);
+    const observer=new MutationObserver(restart);observer.observe(root,{attributes:true,attributeFilter:['data-prism-motion','data-prism-performance']});
+    restart();setReady(true);
+    return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('resize',restart);window.removeEventListener('scroll',onScroll);window.removeEventListener('pointermove',onMove);document.removeEventListener('visibilitychange',restart);reduced.removeEventListener?.('change',restart);el.removeEventListener('webglcontextlost',onLost);if(!lost){gl.deleteBuffer(buffer);gl.deleteProgram(program)}};
+  },[mobile,variant]);
+  return <canvas ref={canvas} aria-hidden="true" className={className} style={{position:variant==='intro'?'absolute':'fixed',inset:0,width:'100%',height:'100%',pointerEvents:'none',zIndex:-1,opacity:ready?1:0}}/>;
+}
+
+function Stream(){const {scrollYProgress}=useScroll();const reduced=useReducedMotion();return <><EnergyField/><svg className="stream" style={{opacity:.18}} viewBox="0 0 1000 2400" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lime" x1="0" y1="0" x2=".4" y2="1"><stop stopColor="#c6ff2e" stopOpacity=".12"/><stop offset=".34" stopColor="#c6ff2e" stopOpacity=".75"/><stop offset=".7" stopColor="#a8e61d" stopOpacity=".22"/><stop offset="1" stopColor="#c6ff2e" stopOpacity=".6"/></linearGradient></defs><g fill="none" stroke="url(#lime)"><path className="stream-glow" d="M820 -50 C1150 240 180 210 390 560 S1110 880 710 1140 S-120 1410 280 1700 S1080 2000 530 2450" strokeWidth="28"/>{Array.from({length:8},(_,i)=><path key={i} opacity={.15+i*.055} d={'M'+(820+i*5)+' -50 C1150 240 '+(180+i*4)+' 210 '+(390+i*5)+' 560 S1110 880 '+(710+i*5)+' 1140 S-120 1410 '+(280+i*5)+' 1700 S1080 2000 '+(530+i*5)+' 2450'} strokeWidth={i===3?2:1}/>)}<motion.path d="M835 -50 C1150 240 192 210 405 560 S1110 880 725 1140 S-120 1410 295 1700 S1080 2000 545 2450" strokeWidth="2" style={{pathLength:reduced?1:scrollYProgress}}/></g></svg></>}
+function Intro(){const [show,S]=useState(true);const reduced=useReducedMotion();useEffect(()=>{if(reduced){S(false);return}const t=setTimeout(()=>S(false),1050);return()=>clearTimeout(t)},[reduced]);return <AnimatePresence>{show&&<motion.div className="intro" style={{isolation:"isolate"}} exit={{opacity:0}} transition={{duration:.45}}><EnergyField variant="intro"/><motion.div className="intro-ring" initial={{scale:.6,opacity:0}} animate={{scale:1,opacity:1}} exit={{scale:.22,x:'-42vw',y:'-42vh',opacity:0}} transition={{duration:.45}}><Mark/></motion.div><span>REP CULTURE / INITIALIZING</span><button onClick={()=>S(false)}>Skip intro</button></motion.div>}</AnimatePresence>}
 function Tilt({children}){const r=useRef(null);const reduced=useReducedMotion();const x=useSpring(0,{stiffness:170,damping:24}),y=useSpring(0,{stiffness:170,damping:24});return <motion.div ref={r} className="tilt" style={{rotateX:x,rotateY:y,transformPerspective:1000}} onPointerMove={e=>{if(reduced||e.pointerType!=='mouse')return;let b=r.current.getBoundingClientRect();x.set(-((e.clientY-b.top)/b.height-.5)*10);y.set(((e.clientX-b.left)/b.width-.5)*12)}} onPointerLeave={()=>{x.set(0);y.set(0)}}>{children}</motion.div>}
 function Ring({value,label}){return <div className="ring-metric"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="#ffffff16" strokeWidth="4"/><circle cx="27" cy="27" r="23" fill="none" stroke="#c6ff2e" strokeWidth="4" strokeLinecap="round" strokeDasharray={144.5} strokeDashoffset={144.5*(1-value/100)} transform="rotate(-90 27 27)"/></svg><b>{label}</b></div>}
 function Workout(){const [done,D]=useState([true,false,false]);const [seconds,S]=useState(0);const [end,E]=useState(null);useEffect(()=>{if(!end)return;const tick=()=>{let n=Math.max(0,Math.ceil((end-Date.now())/1000));S(n);if(!n)E(null)};tick();const t=setInterval(tick,250);return()=>clearInterval(t)},[end]);return <div className="panel workout"><div className="row"><span className="mono lime"><i className="dot"/> TRAIN / LIVE DEMO</span><Dumbbell size={19}/></div><h3>Chest &amp; back<span className="lime">.</span></h3><p className="muted">Incline dumbbell press</p><div className="set-head"><span>SET</span><span>KG</span><span>REPS</span><span>DONE</span></div>{done.map((v,i)=><div className={'set '+(v?'completed':'')} key={i}><span>0{i+1}</span><strong>22.5</strong><strong>{i===0?10:8}</strong><button aria-label={'Toggle set '+(i+1)} aria-pressed={v} onClick={()=>{D(a=>a.map((b,j)=>i===j?!b:b));if(!v){S(60);E(Date.now()+60000)}}}>{v?<Check size={16}/>:<span>–</span>}</button></div>)}<div className="rest"><Ring value={seconds/60*100} label={Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}/><div><strong>Rest timer</strong><p>{seconds?'Recover. Then go again.':'Complete a set to start.'}</p></div><button className="outline compact" onClick={()=>{S(0);E(null)}}>Reset</button></div><div className="progress-track"><motion.i animate={{width:done.filter(Boolean).length/3*100+'%'}}/></div><small>Interactive illustration · sample workout, not your data</small></div>}
