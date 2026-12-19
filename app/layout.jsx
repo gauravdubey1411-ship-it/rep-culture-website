@@ -1,0 +1,2 @@
+import './globals.css';
+export const metadata={title:'REP CULTURE — More than a workout.',description:'Your training. Your progress. Your next move. Discover the REP CULTURE Android fitness app.',applicationName:'REP CULTURE',openGraph:{title:'REP CULTURE',description:'More than a workout.',type:'website'},icons:{icon:(process.env.NEXT_PUBLIC_BASE_PATH||'')+'/mark.svg'}};export default function RootLayout({children}){return <html lang="en"><body>{children}</body></html>}
