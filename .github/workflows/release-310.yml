@@ -1,0 +1,64 @@
+name: Publish verified REP CULTURE 5.1.2 build 310
+on:
+  push:
+    branches: [release/rep-310]
+    paths: [.github/workflows/release-310.yml]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      APP: gauravdubey1411-ship-it/rep-culture-fitness-fixed
+      RUN: '52826462308'
+      SOURCE: cf1716f270e99e2dd67d720feabc38baccc097e1
+      APK: REP-CULTURE-5.1.2-310.apk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Wait for the exact signed Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$APP/actions/runs/$RUN"
+          for i in {1..110}; do
+            result=$(gh api "$endpoint")
+            jq -e --arg sha "$SOURCE" '.head_sha==$sha and .run_number==310 and .event=="push"' <<<"$result"
+            if jq -e '.status=="completed"' <<<"$result"; then break; fi
+            sleep 30
+          done
+          jq -e '.conclusion=="success"' <<<"$result"
+          gh api "$endpoint/jobs" | jq -e 'any(.jobs[].steps[]; (.name|startswith("Required Body Lab")) and .conclusion=="success")'
+          gh run download "$RUN" -R "$APP" -n signed-release-310 -D "$RUNNER_TEMP/signed"
+      - name: Verify APK and update the website manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/signed"
+          hash=$(sha256sum "$APK" | cut -d' ' -f1)
+          test "$hash" = "$(awk 'NR==1{print $1}' "$APK.sha256")"
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
+          "$tools/apksigner" verify --print-certs "$APK" > cert.txt
+          grep -Fxq 'Signer #1 certificate SHA-256 digest: 361175eecca7fb0d93376a0b14ce0cbfa7f31780253753fca38235787000a316' cert.txt
+          "$tools/aapt" dump badging "$APK" > metadata.txt
+          grep -Fq "package: name='com.repculture.app' versionCode='10310' versionName='5.1.2'" metadata.txt
+          cd "$GITHUB_WORKSPACE/public/downloads"
+          jq -e '.versionCode == 10098' latest.json
+          cp "$RUNNER_TEMP/signed/$APK" .
+          sha256sum "$APK" > "$APK.sha256"
+          jq -n --arg file "$APK" --arg hash "$hash" --argjson bytes "$(stat -c%s "$APK")" \
+            '{version:"5.1.2",versionCode:10310,file:$file,sha256:$hash,bytes:$bytes,released:(now|todateiso8601)}' > latest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$APK" "$APK.sha256" latest.json
+          git commit -m "Serve signed REP CULTURE 5.1.2 build 310"
+          git push origin HEAD:main
+      - name: Deploy website using existing Pages workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
