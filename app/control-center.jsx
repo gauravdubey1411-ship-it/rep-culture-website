@@ -54,3 +54,12 @@ export function WebsiteText({field,children}){
  const value=React.useSyncExternalStore(subscribe,()=>copy[field],()=>undefined);
  return typeof value==='string'&&value.trim()?value:children;
 }
+
+const RELEASE_SECTIONS={feature:'New features',improvement:'Improvements',fix:'Fixes',performance:'Performance'};
+export function PublicReleaseNotes({build}){
+ const [result,setResult]=useState(null);
+ useEffect(()=>{if(!/^[1-9]\d*$/.test(String(build||'')))return;const c=new AbortController();let active=true;const sync=async()=>{try{const u=new URL('/rest/v1/rep_release_notes',URL_VALUE);if(u.protocol!=='https:')return;u.searchParams.set('build_number','eq.'+build);u.searchParams.set('approved','eq.true');u.searchParams.set('select','build_number,approved,items');const r=await fetch(u,{headers:{apikey:PUBLIC_KEY},signal:c.signal,cache:'no-store'});if(!r.ok)throw Error('Unavailable');const rows=await r.json();const row=rows?.[0];const items=row?.approved===true&&String(row.build_number)===String(build)&&Array.isArray(row.items)?row.items.slice(0,30).filter(n=>n&&Object.hasOwn(RELEASE_SECTIONS,n.kind)&&typeof n.title==='string'&&n.title.trim()&&typeof n.description==='string'&&n.description.trim()):[];if(active)setResult({build,items})}catch{if(active)setResult({build,items:[]})}};void sync();const timer=setInterval(sync,300000);return()=>{active=false;c.abort();clearInterval(timer)}},[build]);
+ const items=result?.build===build?result.items:[];
+ if(!items?.length)return null;
+ return <section id="whats-new" aria-labelledby="release-notes-title" style={{textAlign:'left',marginTop:32,paddingTop:24,borderTop:'1px solid rgba(128,128,128,.35)'}}><div className="mono" style={{opacity:.7}}>ADMIN-APPROVED · BUILD {build}</div><h3 id="release-notes-title" style={{fontSize:'clamp(24px,4vw,36px)',margin:'12px 0'}}>What's new in REP CULTURE.</h3>{Object.entries(RELEASE_SECTIONS).map(([kind,label])=>{const group=items.filter(n=>n.kind===kind);return group.length?<div key={kind} style={{marginTop:22}}><h4 style={{fontSize:14,opacity:.8}}>{label}</h4>{group.map((n,i)=><article key={i} style={{padding:'14px 0',borderBottom:'1px solid rgba(128,128,128,.22)'}}><strong>{n.title.slice(0,120)}</strong><p style={{whiteSpace:'pre-wrap',margin:'6px 0'}}>{n.description.slice(0,800)}</p></article>)}</div>:null})}</section>
+}
